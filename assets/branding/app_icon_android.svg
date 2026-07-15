@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="aura-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="50%" stop-color="#5E5CE6" />
+      <stop offset="100%" stop-color="#FF2D55" />
+    </linearGradient>
+    <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="20" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Android Circular Backplate Frame -->
+  <circle cx="256" cy="256" r="240" fill="#0A0A0C" />
+  
+  <!-- Subtle outer ring border -->
+  <circle cx="256" cy="256" r="238" fill="none" stroke="#1E1E24" stroke-width="2" opacity="0.6"/>
+
+  <!-- Savaan Symbol centered and scaled -->
+  <g transform="translate(100, 100) scale(1.56)">
+    <!-- Outer S Loop -->
+    <path d="M 120,40 
+             C 170,40 180,90 120,100 
+             C 60,110 70,160 120,160 
+             C 150,160 170,140 170,140" 
+          fill="none" 
+          stroke="url(#aura-grad)" 
+          stroke-width="16" 
+          stroke-linecap="round"
+          filter="url(#neon-glow)"/>
+          
+    <!-- Inner S Loop -->
+    <path d="M 100,160 
+             C 50,160 40,110 100,100 
+             C 160,90 150,40 100,40 
+             C 70,40 50,60 50,60" 
+          fill="none" 
+          stroke="url(#aura-grad)" 
+          stroke-width="8" 
+          stroke-linecap="round"
+          opacity="0.8"/>
+          
+    <!-- Core Diagnostic Indicator -->
+    <circle cx="110" cy="100" r="8" fill="#00F0FF" filter="url(#neon-glow)"/>
+  </g>
+</svg>

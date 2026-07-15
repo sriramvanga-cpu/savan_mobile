@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+  <defs>
+    <filter id="red-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Outline globe -->
+  <circle cx="200" cy="140" r="60" fill="none" stroke="#FF453A" stroke-width="1" opacity="0.3"/>
+  <ellipse cx="200" cy="140" rx="60" ry="22" fill="none" stroke="#FF453A" stroke-width="0.8" opacity="0.2"/>
+  <ellipse cx="200" cy="140" rx="22" ry="60" fill="none" stroke="#FF453A" stroke-width="0.8" opacity="0.2"/>
+  <line x1="200" y1="80" x2="200" y2="200" stroke="#FF453A" stroke-width="0.8" opacity="0.2"/>
+  <line x1="140" y1="140" x2="260" y2="140" stroke="#FF453A" stroke-width="0.8" opacity="0.2"/>
+
+  <!-- Disconnection lightning/warning symbol overlaid -->
+  <g transform="translate(180, 115)" filter="url(#red-glow)">
+    <!-- Warning Triangle -->
+    <path d="M 20,5 L 37,35 L 3,35 Z" fill="none" stroke="#FF453A" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Exclamation sign -->
+    <line x1="20" y1="15" x2="20" y2="25" stroke="#FF453A" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="20" cy="30" r="1.5" fill="#FF453A"/>
+  </g>
+</svg>

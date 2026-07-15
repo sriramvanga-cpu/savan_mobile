@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: qdrant-cluster
+  namespace: savaan-core
+spec:
+  serviceName: "qdrant-cluster-service"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: qdrant-cluster
+  template:
+    metadata:
+      labels:
+        app: qdrant-cluster
+    spec:
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:latest
+          command:
+            - "./qdrant"
+            - "--uri"
+            - "http://$(pod_ip):6335"
+          env:
+            - name: pod_ip
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          ports:
+            - containerPort: 6333
+              name: http
+            - containerPort: 6334
+              name: grpc
+            - containerPort: 6335
+              name: consensus
+          volumeMounts:
+            - name: qdrant-storage
+              mountPath: /qdrant/storage
+  volumeClaimTemplates:
+    - metadata:
+        name: qdrant-storage
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant-cluster-service
+  namespace: savaan-core
+spec:
+  ports:
+    - port: 6333
+      name: http
+    - port: 6334
+      name: grpc
+  selector:
+    app: qdrant-cluster

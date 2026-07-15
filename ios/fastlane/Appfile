@@ -1,0 +1,5 @@
+app_identifier("ai.savaan.app") # Match iOS bundleIdentifier
+apple_id("dev@savaan.ai") # Apple Developer Account Email
+
+itc_team_id("12849102") # App Store Connect Team ID
+team_id("K92NS81LA") # Apple Developer Portal Team ID

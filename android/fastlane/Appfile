@@ -1,0 +1,2 @@
+json_key_data(ENV['PLAY_STORE_JSON_KEY_DATA']) # Loaded dynamically from CI environment secrets
+package_name("ai.savaan.app") # Match android applicationId package

@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "Savaan Mobile",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "welcomeMessage": "Welcome to Savaan Mobile",
+  "@welcomeMessage": {
+    "description": "Welcome message displayed on the home screen"
+  }
+}

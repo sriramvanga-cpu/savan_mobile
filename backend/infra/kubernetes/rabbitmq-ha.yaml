@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq-ha
+  namespace: savaan-core
+spec:
+  serviceName: "rabbitmq-ha-service"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: rabbitmq-ha
+  template:
+    metadata:
+      labels:
+        app: rabbitmq-ha
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3-management-alpine
+          ports:
+            - containerPort: 5672
+              name: amqp
+            - containerPort: 15672
+              name: management
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              value: "savaan_broker"
+            - name: RABBITMQ_DEFAULT_PASS
+              value: "rabbitmq_secret_auth_pass_99"
+            - name: RABBITMQ_ERLANG_COOKIE
+              value: "savaan_secure_erlang_cluster_cookie_99824"
+          volumeMounts:
+            - name: rabbitmq-data
+              mountPath: /var/lib/rabbitmq
+  volumeClaimTemplates:
+    - metadata:
+        name: rabbitmq-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-ha-service
+  namespace: savaan-core
+spec:
+  ports:
+    - port: 5672
+      name: amqp
+    - port: 15672
+      name: management
+  selector:
+    app: rabbitmq-ha

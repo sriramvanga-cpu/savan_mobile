@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <linearGradient id="savaan-aura" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="50%" stop-color="#5E5CE6" />
+      <stop offset="100%" stop-color="#FF2D55" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <g transform="translate(0, 0)">
+    <!-- Outer S Loop -->
+    <path d="M 120,40 
+             C 170,40 180,90 120,100 
+             C 60,110 70,160 120,160 
+             C 150,160 170,140 170,140" 
+          fill="none" 
+          stroke="url(#savaan-aura)" 
+          stroke-width="16" 
+          stroke-linecap="round"
+          filter="url(#glow)"/>
+          
+    <!-- Inner S Counter-Balance -->
+    <path d="M 100,160 
+             C 50,160 40,110 100,100 
+             C 160,90 150,40 100,40 
+             C 70,40 50,60 50,60" 
+          fill="none" 
+          stroke="url(#savaan-aura)" 
+          stroke-width="8" 
+          stroke-linecap="round"
+          opacity="0.8"/>
+          
+    <!-- Core Diagnostic Indicator -->
+    <circle cx="110" cy="100" r="8" fill="#00F0FF" filter="url(#glow)"/>
+  </g>
+</svg>

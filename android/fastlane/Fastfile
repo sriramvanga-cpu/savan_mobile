@@ -1,0 +1,14 @@
+default_platform(:android)
+
+platform :android do
+  desc "Deploy internal sharing build to Google Play Console"
+  lane :deploy_to_play_store_internal do
+    upload_to_play_store(
+      track: 'internal',
+      aab: '../build/app/outputs/bundle/release/app-release.aab',
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: true
+    )
+  end
+end

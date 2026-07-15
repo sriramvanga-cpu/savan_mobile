@@ -1,0 +1,73 @@
+name: Savaan Production Mobile Store Release Pipeline
+
+on:
+  push:
+    tags:
+      - 'v*' # Trigger build on version tags, e.g. v1.0.0
+
+jobs:
+  build-and-release:
+    name: Build & Release App Bundle
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Project Dependencies
+        run: flutter pub get
+
+      - name: Run Quality Checks
+        run: |
+          dart format --set-exit-if-changed .
+          flutter analyze
+          flutter test
+
+      # --- ANDROID DEPLOYMENT CONFIGS ---
+      - name: Configure Android Signing Secrets
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
+          echo "storeFile=upload-keystore.jks" >> android/key.properties
+          echo "storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> android/key.properties
+          echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}" >> android/key.properties
+
+      - name: Build Android App Bundle (AAB)
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols
+
+      - name: Deploy to Google Play Console (via Fastlane)
+        run: |
+          cd android
+          bundle install
+          bundle exec fastlane deploy_to_play_store_internal
+        env:
+          PLAY_STORE_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY_DATA }}
+
+      # --- IOS DEPLOYMENT CONFIGS ---
+      - name: Configure iOS Certificates & Provisioning Profiles
+        run: |
+          echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 --decode > ios/profile.mobileprovision
+          echo "${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}" | base64 --decode > ios/certificate.p12
+
+      - name: Build iOS IPA Bundle
+        run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+
+      - name: Deploy to TestFlight (via Fastlane)
+        run: |
+          cd ios
+          bundle install
+          bundle exec fastlane deploy_to_testflight
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}

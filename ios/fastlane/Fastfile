@@ -1,0 +1,15 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Deploy beta build to Apple TestFlight"
+  lane :deploy_to_testflight do
+    # Fetch signing certificates and provisioning profiles from git repo via Match
+    match(type: "appstore", readonly: true)
+    
+    upload_to_testflight(
+      ipa: '../build/ios/ipa/Savaan.ipa',
+      skip_submission: false,
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

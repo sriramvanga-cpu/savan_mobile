@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="100%" height="100%">
+  <defs>
+    <linearGradient id="aura" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" />
+      <stop offset="100%" stop-color="#5E5CE6" />
+    </linearGradient>
+  </defs>
+  <!-- Spinning concentric circles placeholder -->
+  <circle cx="200" cy="140" r="40" fill="none" stroke="url(#aura)" stroke-width="2" stroke-dasharray="100 30" opacity="0.6"/>
+  <circle cx="200" cy="140" r="28" fill="none" stroke="url(#aura)" stroke-width="1" stroke-dasharray="40 20" opacity="0.4"/>
+</svg>
