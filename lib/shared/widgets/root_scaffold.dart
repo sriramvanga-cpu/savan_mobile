@@ -9,7 +9,6 @@ import '../../core/services/permission_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import 'design_system/widget_library.dart';
-import 'conversation_sheet.dart';
 
 /// The master application shell housing adaptive layout and all global overlay layers.
 class RootScaffold extends ConsumerWidget {
@@ -88,52 +87,6 @@ class RootScaffold extends ConsumerWidget {
               ),
             ],
           ),
-
-          // 2. ADAPTIVE FLOATING AI ORB/MIC OVERLAY (Floating in bottom center for mobile)
-          if (!isWide &&
-              overlayState.isPermissionOverlayActive == false &&
-              overlayState.isLoading == false)
-            Positioned(
-              bottom: 84,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: FloatingCardAnimation(
-                  child: GlassContainer(
-                    borderRadius: AppRadius.circular,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    opacity: 0.1,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CameraButton(
-                          onTap: () {
-                            ref.read(hapticServiceProvider).light();
-                            context.push(AppRoutes.vision);
-                          },
-                        ),
-                        const SizedBox(width: 16),
-                        VoiceButton(
-                          isListening: false,
-                          onTap: () {
-                            ref.read(hapticServiceProvider).voiceStart();
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (context) => const ConversationSheet(),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
 
           // 3. GLOBAL TOAST LAYER
           if (overlayState.toastMessage != null)

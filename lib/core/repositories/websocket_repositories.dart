@@ -19,7 +19,7 @@ class WebSocketWeatherRepository implements WeatherRepository {
     return Stream.periodic(const Duration(seconds: 4), (count) {
       return {
         'location': 'Malibu, CA (Live WS)',
-        'temperature': 74.0,
+        'temperature': 24.0,
         'condition': 'Clear Weather',
       };
     });

@@ -19,7 +19,7 @@
 # =============================================================================
 
 defaults:
-  verify: "cd /Users/sriramvanga/Documents/savan_mobile && flutter analyze"
+  verify: "cd /Users/sriramvanga/Documents/savan_mobile && /opt/homebrew/share/flutter/bin/flutter analyze"
   max_retries: 2
 
 features:
@@ -61,5 +61,35 @@ features:
   #
   #     After implementing, run `flutter analyze` and fix ALL issues.
 
-  # ── Add your features below ─────────────────────────────────────────────────
-  []
+  # ── Automated UI & Repository Refinements ───────────────────────────────────
+  - id: "settings-overflow-fix"
+    name: "Settings Screen Row Overflow Protection"
+    prompt: |
+      In `lib/features/settings/presentation/screens/settings_screen.dart`, inspect all diagnostic and config rows (`Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, ...)` containing text labels like `'DARK DESIGN PROTOCOL'`, `'HIGH CONTRAST INTERFACE'`, `'SLOW CONNECTION SIMULATION'`, `'BIOMETRIC ID UNLOCK'`, `'TELEMETRY DATA PIPELINES'`, and `'SHARE ANALYTICS CHANNELS'`).
+      Wrap each text label (`Text(...)`) inside an `Expanded(child: ...)` widget so that on narrow mobile viewports or with increased system `textScaleFactor`, the text wraps cleanly to a second line without causing a `RenderFlex overflowed` error against the adjacent `PremiumSwitch` toggle.
+      After implementing, run `/opt/homebrew/share/flutter/bin/flutter analyze` and verify zero issues or warnings.
+
+  - id: "dashboard-safe-area"
+    name: "Dashboard Floating Bar Safe-Area & Notch Clearance"
+    prompt: |
+      In `lib/features/dashboard/presentation/screens/dashboard_screen.dart`, update the positioning of `_FloatingVoiceBar` inside the main `Stack`.
+      Instead of hardcoding `bottom: 24`, calculate safe bottom padding dynamically using `MediaQuery.of(context).padding.bottom` (e.g., `bottom: 24 + MediaQuery.of(context).padding.bottom`) or wrap `_FloatingVoiceBar` inside `SafeArea(bottom: true, child: ...)` with appropriate margin so that on physical iOS/Android hardware with Home Indicator bars or gesture navigation bars, the command pill sits cleanly above the gesture notch.
+      Ensure the bottom spacer in `CustomScrollView` (`SizedBox(height: 140)`) also adapts or provides enough clearance (`140 + MediaQuery.of(context).padding.bottom`).
+      After implementing, run `/opt/homebrew/share/flutter/bin/flutter analyze` and verify zero issues.
+
+  - id: "vision-desktop-aspect-ratio"
+    name: "Vision Screen Responsive Aspect-Ratio & Desktop Bounds"
+    prompt: |
+      In `lib/features/vision/presentation/screens/vision_screen.dart`, update the main simulated viewport (`_CameraFeedSimulation`, `_CameraGridOverlay`, `_ViewfinderCorners`, and bounding boxes overlay).
+      When running on wide desktop viewports (`kIsWeb` or width > 800), instead of allowing the simulated camera preview (`ClipRect`) to stretch horizontally to `double.infinity` across the full width of the screen, wrap the camera viewport in a centered container constrained to a clean aspect ratio (e.g., `AspectRatio(aspectRatio: 4 / 3, child: ...)` or `Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 800, maxHeight: 600), child: ...))`).
+      This prevents object bounding boxes and grid lines from distorting across wide Chrome browser windows.
+      After implementing, run `/opt/homebrew/share/flutter/bin/flutter analyze` and verify zero issues.
+
+  - id: "repository-bridge-fallback"
+    name: "REST and WebSocket Repository Bridge Fallback"
+    prompt: |
+      In `lib/core/repositories/rest_repositories.dart` and `lib/core/repositories/websocket_repositories.dart`, eliminate the unhandled `UnimplementedError` traps when repository methods are called across transport boundaries.
+      Specifically:
+      - In `RestWeatherRepository`, `RestTelemetryRepository`, `RestVoiceRepository`, `RestMemoryRepository`, `RestDeviceRepository`, `RestAutomationRepository`, and `RestSettingsRepository`, replace `throw UnimplementedError("Real-time stream should route through WebSocket Repository.")` in `watch*` methods with periodic or bridge `Stream` implementations (e.g., polling the corresponding `get*` method every 5 seconds or returning a single-element stream `Stream.fromFuture(get*())`).
+      - In `WebSocketWeatherRepository` and `WebSocketVoiceRepository`, replace `throw UnimplementedError("HTTP queries should route through REST Repository.")` with sensible async fallbacks or bridging calls (e.g., returning the latest cached stream snapshot or invoking `RestWeatherRepository().getWeather(lat, lng)`).
+      After implementing, run `/opt/homebrew/share/flutter/bin/flutter analyze` and verify zero issues.

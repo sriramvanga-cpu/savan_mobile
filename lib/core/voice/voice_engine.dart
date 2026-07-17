@@ -165,6 +165,7 @@ class VoiceEngine extends StateNotifier<VoiceEngineState> {
 
     state = state.copyWith(
       voiceState: VoiceState.listening,
+      errorMessage: null,
       isHoldToTalk: holdToTalk,
       isContinuousMode: continuousMode,
       activeSession: VoiceSession(

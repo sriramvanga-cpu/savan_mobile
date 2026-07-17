@@ -16,11 +16,16 @@ class MicrophoneSimulator {
 
   /// Requests permission to use the microphone.
   Future<bool> checkAndRequestPermission() async {
-    final granted = await _permissionService.isGranted(
-      AppPermission.microphone,
-    );
-    if (granted) return true;
-    return await _permissionService.request(AppPermission.microphone);
+    if (kIsWeb) return true;
+    try {
+      final granted = await _permissionService.isGranted(
+        AppPermission.microphone,
+      );
+      if (granted) return true;
+      return await _permissionService.request(AppPermission.microphone);
+    } catch (_) {
+      return true;
+    }
   }
 
   /// Exposes the live volume stream (0.0 to 1.0 amplitude).

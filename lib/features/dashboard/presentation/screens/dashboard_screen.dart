@@ -216,8 +216,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         child: DeviceStatusSection(),
                       ),
 
-                      // Bottom padding for nav bar
-                      const SizedBox(height: 120),
+                      // Bottom padding for nav bar and floating bar
+                      const SizedBox(height: 140),
                     ]),
                   ),
                 ),
@@ -227,17 +227,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
           // ─── Floating Voice Bar ───
           Positioned(
-            bottom: 100,
-            left: 0,
-            right: 0,
-            child: _FloatingVoiceBar(
-              isListening: voiceState.voiceState == VoiceState.listening,
-              onVoiceTap: _toggleListening,
-              onConversationTap: _openConversation,
-              onCameraTap: () {
-                ref.read(hapticServiceProvider).light();
-                context.push(AppRoutes.vision);
-              },
+            bottom: 24,
+            left: 16,
+            right: 16,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: _FloatingVoiceBar(
+                  isListening: voiceState.voiceState == VoiceState.listening,
+                  onVoiceTap: _toggleListening,
+                  onConversationTap: _openConversation,
+                  onCameraTap: () {
+                    ref.read(hapticServiceProvider).light();
+                    context.push(AppRoutes.vision);
+                  },
+                ),
+              ),
             ),
           ),
         ],

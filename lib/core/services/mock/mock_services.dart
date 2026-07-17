@@ -7,7 +7,7 @@ class MockWeatherService {
   Future<Map<String, dynamic>> fetchWeather(double lat, double lng) async {
     return {
       'location': 'Malibu, CA',
-      'temperature': 72.5 + Random().nextDouble() * 4,
+      'temperature': 23.5 + Random().nextDouble() * 2,
       'condition': 'Clear Ambient',
       'humidity': 62.0,
       'wind_speed': 8.4,
