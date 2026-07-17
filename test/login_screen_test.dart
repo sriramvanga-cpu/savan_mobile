@@ -235,5 +235,53 @@ void main() {
         expect(notifier.state.status, equals(AuthStatus.authenticated));
       },
     );
+
+    testWidgets('Toggles between Login and Sign Up tabs correctly', (
+      WidgetTester tester,
+    ) async {
+      final notifier = MockAuthNotifier(
+        const AuthState(status: AuthStatus.unauthenticated),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authNotifierProvider.overrideWith((ref) => notifier),
+            hapticServiceProvider.overrideWithValue(
+              MockHapticServiceForAuthTest(),
+            ),
+            soundServiceProvider.overrideWithValue(
+              MockSoundServiceForAuthTest(),
+            ),
+          ],
+          child: const MaterialApp(home: LoginScreen()),
+        ),
+      );
+
+      await tester.pump();
+
+      // Initially on Sign In (Login Mode), so "Full Name" is NOT present on screen
+      expect(find.text('Full Name'), findsNothing);
+      expect(find.text('Email Address'), findsOneWidget);
+
+      // Tap Sign Up ChoiceChip
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Sign Up'));
+      await tester.pumpAndSettle();
+
+      // Now on Sign Up Mode, so Name, Email, Phone, Password, and "Sign Up" button are visible
+      expect(find.text('Full Name'), findsOneWidget);
+      expect(find.text('Email Address'), findsOneWidget);
+      expect(find.text('Phone Number'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Sign Up'), findsOneWidget);
+
+      // Tap Login ChoiceChip to go back
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Login'));
+      await tester.pumpAndSettle();
+
+      // Back on Sign In Mode
+      expect(find.text('Full Name'), findsNothing);
+      expect(find.widgetWithText(ElevatedButton, 'Sign In'), findsOneWidget);
+    });
   });
 }

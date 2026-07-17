@@ -219,13 +219,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(status: AuthStatus.loading);
     await Future.delayed(const Duration(milliseconds: 800));
 
+    final dbPassword = await MockSecureStorage.read('db_user_${email}_password');
+    String name = 'Tony Stark';
+    if (dbPassword != null) {
+      if (dbPassword != password) {
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          errorMessage: 'Incorrect password.',
+        );
+        return;
+      }
+      name = await MockSecureStorage.read('db_user_${email}_name') ?? 'Tony Stark';
+    }
+
     final accessToken =
         'mock_email_jwt_access_${DateTime.now().millisecondsSinceEpoch}';
     final refreshToken =
         'mock_email_jwt_refresh_${DateTime.now().millisecondsSinceEpoch}';
 
     await _writeSessionToSecureStorage(
-      name: 'Tony Stark',
+      name: name,
       email: email,
       accessToken: accessToken,
       refreshToken: refreshToken,
@@ -234,7 +247,54 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = AuthState(
       user: AuthUser(
         id: 'USER_STARK_007',
-        name: 'Tony Stark',
+        name: name,
+        email: email,
+        token: accessToken,
+        refreshToken: refreshToken,
+        isBiometricEnabled: false,
+      ),
+      status: AuthStatus.authenticated,
+    );
+    _startTokenAutoRefresh();
+  }
+
+  /// Mock Email and Password Registration and Sign-Up
+  Future<void> signUpWithEmail(
+    String name,
+    String email,
+    String password,
+    String phone,
+  ) async {
+    if (name.isEmpty || email.isEmpty || password.isEmpty || phone.isEmpty) {
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        errorMessage: 'All fields are required for sign up.',
+      );
+      return;
+    }
+    state = state.copyWith(status: AuthStatus.loading);
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    await MockSecureStorage.write('db_user_${email}_password', password);
+    await MockSecureStorage.write('db_user_${email}_name', name);
+    await MockSecureStorage.write('db_user_${email}_phone', phone);
+
+    final accessToken =
+        'mock_email_jwt_access_${DateTime.now().millisecondsSinceEpoch}';
+    final refreshToken =
+        'mock_email_jwt_refresh_${DateTime.now().millisecondsSinceEpoch}';
+
+    await _writeSessionToSecureStorage(
+      name: name,
+      email: email,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
+
+    state = AuthState(
+      user: AuthUser(
+        id: 'USER_${email.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '_')}_${DateTime.now().millisecondsSinceEpoch % 1000}',
+        name: name,
         email: email,
         token: accessToken,
         refreshToken: refreshToken,
@@ -344,7 +404,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     _tokenRefreshTimer?.cancel();
     _tokenRefreshTimer = null;
-    await MockSecureStorage.clearAll();
+    await MockSecureStorage.delete('jwt_access_token');
+    await MockSecureStorage.delete('jwt_refresh_token');
+    await MockSecureStorage.delete('user_name');
+    await MockSecureStorage.delete('user_email');
+    await MockSecureStorage.delete('user_phone');
+    await MockSecureStorage.delete('biometric_enabled');
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 

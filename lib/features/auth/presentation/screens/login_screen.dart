@@ -18,12 +18,20 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailKey = GlobalKey<FormState>();
   final _phoneKey = GlobalKey<FormState>();
+  final _signUpKey = GlobalKey<FormState>();
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   final _codeController = TextEditingController();
 
+  final _signUpNameController = TextEditingController();
+  final _signUpEmailController = TextEditingController();
+  final _signUpPhoneController = TextEditingController();
+  final _signUpPasswordController = TextEditingController();
+
   bool _isPhoneMode = false;
+  bool _isSignUpMode = false;
 
   @override
   void dispose() {
@@ -31,6 +39,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _passwordController.dispose();
     _phoneController.dispose();
     _codeController.dispose();
+    _signUpNameController.dispose();
+    _signUpEmailController.dispose();
+    _signUpPhoneController.dispose();
+    _signUpPasswordController.dispose();
     super.dispose();
   }
 
@@ -184,45 +196,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // SOCIAL BUTTONS
-                            _buildGoogleButton(theme, notifier, isDark),
-                            const SizedBox(height: 12),
-                            _buildAppleButton(theme, notifier, isDark),
-                            const SizedBox(height: 20),
-
-                            // DIVIDER WITH TEXT OR
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Divider(color: theme.dividerColor),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Text(
-                                    'OR',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.4),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Divider(color: theme.dividerColor),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-
-                            // LOGIN MODE SELECTOR
+                            // MODE SELECTOR (SIGN IN VS SIGN UP)
                             Row(
                               children: [
                                 Expanded(
                                   child: ChoiceChip(
-                                    label: const Center(child: Text('Email')),
-                                    selected: !_isPhoneMode,
+                                    label: const Center(child: Text('Login')),
+                                    selected: !_isSignUpMode,
                                     selectedColor: AppColors.jarvisCyan
                                         .withValues(alpha: 0.2),
                                     onSelected: (selected) {
@@ -230,7 +210,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         ref
                                             .read(hapticServiceProvider)
                                             .selection();
-                                        setState(() => _isPhoneMode = false);
+                                        setState(() => _isSignUpMode = false);
                                       }
                                     },
                                   ),
@@ -238,8 +218,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: ChoiceChip(
-                                    label: const Center(child: Text('Phone')),
-                                    selected: _isPhoneMode,
+                                    label: const Center(child: Text('Sign Up')),
+                                    selected: _isSignUpMode,
                                     selectedColor: AppColors.jarvisCyan
                                         .withValues(alpha: 0.2),
                                     onSelected: (selected) {
@@ -247,7 +227,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         ref
                                             .read(hapticServiceProvider)
                                             .selection();
-                                        setState(() => _isPhoneMode = true);
+                                        setState(() => _isSignUpMode = true);
                                       }
                                     },
                                   ),
@@ -256,11 +236,136 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // DYNAMIC FORM (EMAIL OR PHONE)
-                            if (!_isPhoneMode)
-                              _buildEmailForm(theme, notifier)
-                            else
-                              _buildPhoneForm(theme, notifier),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 400),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              transitionBuilder: (Widget child, Animation<double> animation) {
+                                final isSignUpWidget = child.key == const ValueKey('signup_form');
+                                final beginOffset = isSignUpWidget
+                                    ? const Offset(1.0, 0.0)
+                                    : const Offset(-1.0, 0.0);
+                                final offsetAnimation = Tween<Offset>(
+                                  begin: beginOffset,
+                                  end: Offset.zero,
+                                ).animate(animation);
+
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: offsetAnimation,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _isSignUpMode
+                                  ? _buildSignUpForm(theme, notifier)
+                                  : Column(
+                                      key: const ValueKey('signin_container'),
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        // SOCIAL BUTTONS
+                                        _buildGoogleButton(theme, notifier, isDark),
+                                        const SizedBox(height: 12),
+                                        _buildAppleButton(theme, notifier, isDark),
+                                        const SizedBox(height: 20),
+
+                                        // DIVIDER WITH TEXT OR
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Divider(color: theme.dividerColor),
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                              ),
+                                              child: Text(
+                                                'OR',
+                                                style: theme.textTheme.labelSmall?.copyWith(
+                                                  color: theme.colorScheme.onSurface
+                                                      .withValues(alpha: 0.4),
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Divider(color: theme.dividerColor),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 20),
+
+                                        // LOGIN MODE SELECTOR (EMAIL OR PHONE)
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: ChoiceChip(
+                                                label: const Center(child: Text('Email')),
+                                                selected: !_isPhoneMode,
+                                                selectedColor: AppColors.jarvisCyan
+                                                    .withValues(alpha: 0.2),
+                                                onSelected: (selected) {
+                                                  if (selected) {
+                                                    ref
+                                                        .read(hapticServiceProvider)
+                                                        .selection();
+                                                    setState(() => _isPhoneMode = false);
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: ChoiceChip(
+                                                label: const Center(child: Text('Phone')),
+                                                selected: _isPhoneMode,
+                                                selectedColor: AppColors.jarvisCyan
+                                                    .withValues(alpha: 0.2),
+                                                onSelected: (selected) {
+                                                  if (selected) {
+                                                    ref
+                                                        .read(hapticServiceProvider)
+                                                        .selection();
+                                                    setState(() => _isPhoneMode = true);
+                                                  }
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 20),
+
+                                        // DYNAMIC FORM (EMAIL OR PHONE)
+                                        AnimatedSwitcher(
+                                          duration: const Duration(milliseconds: 300),
+                                          switchInCurve: Curves.easeOutCubic,
+                                          switchOutCurve: Curves.easeInCubic,
+                                          transitionBuilder: (Widget child, Animation<double> animation) {
+                                            final isPhoneWidget = child.key == const ValueKey('phone_form');
+                                            final beginOffset = isPhoneWidget
+                                                ? const Offset(0.0, 0.1)
+                                                : const Offset(0.0, -0.1);
+                                            final offsetAnimation = Tween<Offset>(
+                                              begin: beginOffset,
+                                              end: Offset.zero,
+                                            ).animate(animation);
+
+                                            return FadeTransition(
+                                              opacity: animation,
+                                              child: SlideTransition(
+                                                position: offsetAnimation,
+                                                child: child,
+                                              ),
+                                            );
+                                          },
+                                          child: !_isPhoneMode
+                                              ? _buildEmailForm(theme, notifier)
+                                              : _buildPhoneForm(theme, notifier),
+                                        ),
+                                      ],
+                                    ),
+                            ),
 
                             if (authState.errorMessage != null) ...[
                               const SizedBox(height: 12),
@@ -387,6 +492,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         children: [
           TextFormField(
             controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
               labelText: 'Email Address',
               hintText: 'tony@stark.com',
@@ -397,6 +503,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             validator: (val) {
               if (val == null || val.isEmpty) return 'Enter your email address';
+              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+              if (!emailRegex.hasMatch(val.trim())) return 'Enter a valid email address';
               return null;
             },
           ),
@@ -413,6 +521,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             validator: (val) {
               if (val == null || val.isEmpty) return 'Enter your password';
+              if (val.length < 6) return 'Password must be at least 6 characters';
               return null;
             },
           ),
@@ -440,6 +549,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
             ),
           ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                "Don't have an account?",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  ref.read(hapticServiceProvider).selection();
+                  setState(() => _isSignUpMode = true);
+                },
+                child: const Text(
+                  'Sign Up',
+                  style: TextStyle(
+                    color: AppColors.jarvisCyan,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -452,10 +586,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Form(
       key: _phoneKey,
       child: Column(
+        key: const ValueKey('phone_form'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextFormField(
             controller: _phoneController,
+            keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
               labelText: 'Phone Number',
               hintText: '+1 (555) 019-2831',
@@ -466,6 +602,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             validator: (val) {
               if (val == null || val.isEmpty) return 'Enter phone number';
+              final phoneRegex = RegExp(r'^\+?[0-9\s\-()]{7,15}$');
+              if (!phoneRegex.hasMatch(val.trim())) return 'Enter a valid phone number';
               return null;
             },
           ),
@@ -508,6 +646,142 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               'Verify Code',
               style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────
+  // SIGN UP FORM
+  // ──────────────────────────────────────────
+  Widget _buildSignUpForm(ThemeData theme, AuthNotifier notifier) {
+    return Form(
+      key: _signUpKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _signUpNameController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+              hintText: 'John Doe',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.trim().isEmpty) return 'Name is required';
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _signUpEmailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Email Address',
+              hintText: 'john@example.com',
+              prefixIcon: Icon(Icons.email_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.isEmpty) return 'Enter your email address';
+              final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+              if (!emailRegex.hasMatch(val.trim())) return 'Enter a valid email address';
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _signUpPhoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Phone Number',
+              hintText: '+1 (555) 019-2831',
+              prefixIcon: Icon(Icons.phone_outlined),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.isEmpty) return 'Enter phone number';
+              final phoneRegex = RegExp(r'^\+?[0-9\s\-()]{7,15}$');
+              if (!phoneRegex.hasMatch(val.trim())) return 'Enter a valid phone number';
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _signUpPasswordController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Password',
+              prefixIcon: Icon(Icons.lock_outline_rounded),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+              ),
+            ),
+            validator: (val) {
+              if (val == null || val.isEmpty) return 'Enter your password';
+              if (val.length < 6) return 'Password must be at least 6 characters';
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () async {
+              if (_signUpKey.currentState?.validate() ?? false) {
+                await ref.read(hapticServiceProvider).selection();
+                await notifier.signUpWithEmail(
+                  _signUpNameController.text.trim(),
+                  _signUpEmailController.text.trim(),
+                  _signUpPasswordController.text.trim(),
+                  _signUpPhoneController.text.trim(),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.jarvisCyan,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'Sign Up',
+              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Already have an account?',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  ref.read(hapticServiceProvider).selection();
+                  setState(() => _isSignUpMode = false);
+                },
+                child: const Text(
+                  'Sign In',
+                  style: TextStyle(
+                    color: AppColors.jarvisCyan,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

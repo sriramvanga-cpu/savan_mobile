@@ -211,5 +211,61 @@ void main() {
         expect(await MockSecureStorage.read('jwt_access_token'), isNull);
       },
     );
+
+    test(
+      'signUpWithEmail validates input, saves credentials to secure storage, and logs in automatically',
+      () async {
+        final notifier = container.read(authNotifierProvider.notifier);
+
+        // Try signing up with empty fields
+        await notifier.signUpWithEmail('', '', '', '');
+        expect(
+          container.read(authNotifierProvider).errorMessage,
+          contains('All fields are required for sign up.'),
+        );
+
+        // Successful Sign Up
+        await notifier.signUpWithEmail(
+          'Bruce Wayne',
+          'bruce@wayne.com',
+          'batman123',
+          '+15550001',
+        );
+
+        final state = container.read(authNotifierProvider);
+        expect(state.status, equals(AuthStatus.authenticated));
+        expect(state.user, isNotNull);
+        expect(state.user!.name, equals('Bruce Wayne'));
+        expect(state.user!.email, equals('bruce@wayne.com'));
+
+        // Verify written keys in mock DB/secure storage
+        expect(
+          await MockSecureStorage.read('db_user_bruce@wayne.com_password'),
+          equals('batman123'),
+        );
+        expect(
+          await MockSecureStorage.read('db_user_bruce@wayne.com_name'),
+          equals('Bruce Wayne'),
+        );
+        expect(
+          await MockSecureStorage.read('db_user_bruce@wayne.com_phone'),
+          equals('+15550001'),
+        );
+
+        // Verify that we can log in using these newly created credentials
+        await notifier.logout();
+        expect(container.read(authNotifierProvider).status, equals(AuthStatus.unauthenticated));
+
+        // Incorrect password login fails
+        await notifier.loginWithEmail('bruce@wayne.com', 'wrong_pass');
+        expect(container.read(authNotifierProvider).errorMessage, contains('Incorrect password.'));
+
+        // Correct password login succeeds and logs in as Bruce Wayne
+        await notifier.loginWithEmail('bruce@wayne.com', 'batman123');
+        final loginState = container.read(authNotifierProvider);
+        expect(loginState.status, equals(AuthStatus.authenticated));
+        expect(loginState.user!.name, equals('Bruce Wayne'));
+      },
+    );
   });
 }
