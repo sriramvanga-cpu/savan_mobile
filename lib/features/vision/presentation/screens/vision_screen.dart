@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,453 +95,498 @@ class _VisionScreenState extends ConsumerState<VisionScreen>
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // ─── 1. SIMULATED CAMERA PREVIEW VIEWPORT ───
-          GestureDetector(
-            onTapUp: (details) {
-              // Add point to annotation layer
-              final box = context.findRenderObject() as RenderBox?;
-              if (box != null) {
-                final localOffset = box.globalToLocal(details.globalPosition);
-                ref
-                    .read(visionEngineProvider.notifier)
-                    .addAnnotation(localOffset);
-              }
-            },
-            child: Container(
-              width: double.infinity,
-              height: double.infinity,
-              color: Colors.grey.shade900,
-              child: ClipRect(
-                child: Stack(
-                  children: [
-                    // Moving visual noise simulation representing camera live preview
-                    _CameraFeedSimulation(
-                      isFront: visionState.isFrontCamera,
-                      zoom: visionState.zoomLevel,
-                      modeColor: _getModeColor(visionState.currentMode),
-                    ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = kIsWeb || constraints.maxWidth > 800;
 
-                    // Grid lines (3x3 guidelines overlay)
-                    const _CameraGridOverlay(),
-
-                    // Viewfinder corner focus frames
-                    const _ViewfinderCorners(),
-
-                    // ─── 2. OBJECT DETECTION BOUNDING BOXES OVERLAY ───
-                    if (visionState.detectedObjects.isNotEmpty)
-                      ...visionState.detectedObjects.map(
-                        (obj) => _buildBoundingBoxWidget(obj),
-                      ),
-
-                    // ─── 3. SCANNING LASER AND DOCUMENT GUIDES ───
-                    if (visionState.currentMode == VisionMode.scan &&
-                        visionState.latestScanResult != null)
-                      _buildScanOverlay(visionState.latestScanResult!),
-
-                    // Laser scan bar in Scan mode
-                    if (visionState.currentMode == VisionMode.scan)
-                      const _LaserScanBar(),
-
-                    // ─── 4. ANNOTATION LAYER INDICATORS ───
-                    if (visionState.annotations.isNotEmpty)
-                      ...visionState.annotations.map(
-                        (point) => _buildAnnotationPoint(point),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ─── 5. SHUTTER FLASH SCREEN OVERLAY ───
-          if (_showFlashScreen)
-            Container(
-              width: double.infinity,
-              height: double.infinity,
-              color: Colors.white,
-            ),
-
-          // ─── 6. DOCUMENT SCANNING HUD OVERLAY ───
-          if (visionState.isScanningDoc)
-            Container(
-              color: Colors.black.withValues(alpha: 0.6),
-              child: Center(
-                child: GlassContainer(
-                  borderRadius: 24.0,
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(
-                        value: visionState.documentScanProgress,
-                        color: AppColors.jarvisCyan,
-                        strokeWidth: 5,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'CAPTURING DOCUMENT EDGE...',
-                        style: AppTypography.telemetry(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Keep device steady',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white60,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // ─── 7. OCR / RECOGNIZED TEXT BANNER ───
-          if (visionState.ocrText != null)
-            Positioned(
-              top: 130,
-              left: 20,
-              right: 20,
-              child: GlassContainer(
-                borderRadius: 16.0,
-                padding: const EdgeInsets.all(14),
-                opacity: 0.15,
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.document_scanner_outlined,
-                      color: _getModeColor(visionState.currentMode),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        visionState.ocrText!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.white,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          // ─── 8. ANNOTATION RESET GLASS CONTROLLER ───
-          if (visionState.annotations.isNotEmpty)
-            Positioned(
-              top: 190,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: GestureDetector(
-                  onTap: () => ref
-                      .read(visionEngineProvider.notifier)
-                      .clearAnnotations(),
-                  child: GlassContainer(
-                    borderRadius: 30.0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    opacity: 0.2,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.clear, color: Colors.white, size: 16),
-                        const SizedBox(width: 6),
-                        Text(
-                          'CLEAR ANNOTATIONS',
-                          style: AppTypography.telemetry(
-                            color: Colors.white,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // ─── 9. PREMIUM VIEWPORT GLASS CONTROLS (TOP BAR) ───
-          Positioned(
-            top: 50,
-            left: 20,
-            right: 20,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Widget buildContent(double w, double h) {
+            return Stack(
               children: [
-                // Exit button
-                GestureDetector(
-                  onTap: () {
-                    ref.read(hapticServiceProvider).light();
-                    context.pop();
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.close, color: Colors.white),
-                  ),
-                ),
-
-                // Interactive configurations row
-                GlassContainer(
-                  borderRadius: 30.0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  opacity: 0.1,
-                  child: Row(
-                    children: [
-                      // Flash
-                      IconButton(
-                        icon: Icon(
-                          visionState.isFlashOn
-                              ? Icons.flash_on
-                              : Icons.flash_off,
-                          color: visionState.isFlashOn
-                              ? Colors.amber
-                              : Colors.white,
-                        ),
-                        onPressed: () => ref
-                            .read(visionEngineProvider.notifier)
-                            .toggleFlash(),
-                      ),
-                      // Aspect ratio selector
-                      TextButton(
-                        child: Text(
-                          _aspectRatio,
-                          style: AppTypography.telemetry(
-                            color: Colors.white,
-                            fontSize: 11,
-                          ),
-                        ),
-                        onPressed: () =>
-                            setState(() => _showAspectMenu = !_showAspectMenu),
-                      ),
-                      // Front/back lens flip
-                      IconButton(
-                        icon: Icon(
-                          visionState.isFrontCamera
-                              ? Icons.camera_front
-                              : Icons.camera_rear,
-                          color: Colors.white,
-                        ),
-                        onPressed: () => ref
-                            .read(visionEngineProvider.notifier)
-                            .flipCamera(),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Aspect ratio drawer
-          if (_showAspectMenu)
-            Positioned(
-              top: 105,
-              right: 80,
-              child: GlassContainer(
-                borderRadius: 12.0,
-                padding: const EdgeInsets.all(8),
-                opacity: 0.25,
-                child: Column(
-                  children: ['1:1', '4:3', '16:9', 'Full'].map((ratio) {
-                    return TextButton(
-                      child: Text(
-                        ratio,
-                        style: AppTypography.telemetry(
-                          color: _aspectRatio == ratio
-                              ? AppColors.jarvisCyan
-                              : Colors.white,
-                          fontSize: 10,
-                        ),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _aspectRatio = ratio;
-                          _showAspectMenu = false;
-                        });
-                        ref.read(hapticServiceProvider).light();
+                // ─── 1. SIMULATED CAMERA PREVIEW VIEWPORT ───
+                Builder(
+                  builder: (viewportContext) {
+                    return GestureDetector(
+                      onTapUp: (details) {
+                        // Add point to annotation layer
+                        final box = viewportContext.findRenderObject() as RenderBox?;
+                        if (box != null) {
+                          final localOffset = box.globalToLocal(details.globalPosition);
+                          ref
+                              .read(visionEngineProvider.notifier)
+                              .addAnnotation(localOffset);
+                        }
                       },
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-
-          // ─── 10. PRESET ZOOM BUTTONS ───
-          Positioned(
-            bottom: 250,
-            right: 20,
-            child: Column(
-              children: [4.0, 2.0, 1.0].map((zoomVal) {
-                final active = visionState.zoomLevel == zoomVal;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: GestureDetector(
-                    onTap: () => ref
-                        .read(visionEngineProvider.notifier)
-                        .setZoom(zoomVal),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: active
-                            ? AppColors.jarvisCyan.withValues(alpha: 0.8)
-                            : Colors.black.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: active ? AppColors.jarvisCyan : Colors.white30,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '${zoomVal.toInt()}x',
-                        style: AppTypography.telemetry(
-                          color: Colors.white,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          // ─── 11. PRESET VISION MODE SWITCHER (HORIZONTAL SCROLL) ───
-          Positioned(
-            bottom: 145,
-            left: 0,
-            right: 0,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(
-                children: VisionMode.values.map((mode) {
-                  final active = visionState.currentMode == mode;
-                  final modeColor = _getModeColor(mode);
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: GestureDetector(
-                      onTap: () => ref
-                          .read(visionEngineProvider.notifier)
-                          .changeMode(mode),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: active
-                              ? modeColor.withValues(alpha: 0.25)
-                              : Colors.black.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: active ? modeColor : Colors.white12,
-                            width: 1.5,
+                        width: double.infinity,
+                        height: double.infinity,
+                        color: Colors.grey.shade900,
+                        child: ClipRect(
+                          child: Stack(
+                            children: [
+                              // Moving visual noise simulation representing camera live preview
+                              _CameraFeedSimulation(
+                                isFront: visionState.isFrontCamera,
+                                zoom: visionState.zoomLevel,
+                                modeColor: _getModeColor(visionState.currentMode),
+                              ),
+
+                              // Grid lines (3x3 guidelines overlay)
+                              const _CameraGridOverlay(),
+
+                              // Viewfinder corner focus frames
+                              _ViewfinderCorners(
+                                viewportWidth: w,
+                                viewportHeight: h,
+                              ),
+
+                              // ─── 2. OBJECT DETECTION BOUNDING BOXES OVERLAY ───
+                              if (visionState.detectedObjects.isNotEmpty)
+                                ...visionState.detectedObjects.map(
+                                  (obj) => _buildBoundingBoxWidget(obj, w, h),
+                                ),
+
+                              // ─── 3. SCANNING LASER AND DOCUMENT GUIDES ───
+                              if (visionState.currentMode == VisionMode.scan &&
+                                  visionState.latestScanResult != null)
+                                _buildScanOverlay(visionState.latestScanResult!, w, h),
+
+                              // Laser scan bar in Scan mode
+                              if (visionState.currentMode == VisionMode.scan)
+                                _LaserScanBar(viewportHeight: h),
+
+                              // ─── 4. ANNOTATION LAYER INDICATORS ───
+                              if (visionState.annotations.isNotEmpty)
+                                ...visionState.annotations.map(
+                                  (point) => _buildAnnotationPoint(point),
+                                ),
+                            ],
                           ),
                         ),
-                        child: Text(
-                          mode.name.toUpperCase(),
-                          style: AppTypography.telemetry(
-                            color: active ? Colors.white : Colors.white54,
-                            fontSize: 10,
+                      ),
+                    );
+                  }
+                ),
+
+                // ─── 5. SHUTTER FLASH SCREEN OVERLAY ───
+                if (_showFlashScreen)
+                  Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Colors.white,
+                  ),
+
+                // ─── 6. DOCUMENT SCANNING HUD OVERLAY ───
+                if (visionState.isScanningDoc)
+                  Container(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    child: Center(
+                      child: GlassContainer(
+                        borderRadius: 24.0,
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              value: visionState.documentScanProgress,
+                              color: AppColors.jarvisCyan,
+                              strokeWidth: 5,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'CAPTURING DOCUMENT EDGE...',
+                              style: AppTypography.telemetry(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Keep device steady',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white60,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // ─── 7. OCR / RECOGNIZED TEXT BANNER ───
+                if (visionState.ocrText != null)
+                  Positioned(
+                    top: 130,
+                    left: 20,
+                    right: 20,
+                    child: GlassContainer(
+                      borderRadius: 16.0,
+                      padding: const EdgeInsets.all(14),
+                      opacity: 0.15,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.document_scanner_outlined,
+                            color: _getModeColor(visionState.currentMode),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              visionState.ocrText!,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // ─── 8. ANNOTATION RESET GLASS CONTROLLER ───
+                if (visionState.annotations.isNotEmpty)
+                  Positioned(
+                    top: 190,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: GestureDetector(
+                        onTap: () => ref
+                            .read(visionEngineProvider.notifier)
+                            .clearAnnotations(),
+                        child: GlassContainer(
+                          borderRadius: 30.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          opacity: 0.2,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.clear, color: Colors.white, size: 16),
+                              const SizedBox(width: 6),
+                              Text(
+                                'CLEAR ANNOTATIONS',
+                                style: AppTypography.telemetry(
+                                  color: Colors.white,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
+                  ),
 
-          // ─── 12. BOTTOM BAR (SHUTTER, GALLERY PREVIEW) ───
-          Positioned(
-            bottom: 40,
-            left: 30,
-            right: 30,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Gallery Thumbnail Preview
-                GestureDetector(
-                  onTap: () => _showGallerySheet(context, visionState.gallery),
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white, width: 1.5),
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.grey.shade900,
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: visionState.gallery.isNotEmpty
-                        ? const Icon(Icons.photo_library, color: Colors.white)
-                        : const Icon(
-                            Icons.photo_library_outlined,
-                            color: Colors.white30,
+                // ─── 9. PREMIUM VIEWPORT GLASS CONTROLS (TOP BAR) ───
+                Positioned(
+                  top: 50,
+                  left: 20,
+                  right: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Exit button
+                      GestureDetector(
+                        onTap: () {
+                          ref.read(hapticServiceProvider).light();
+                          context.pop();
+                        },
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            shape: BoxShape.circle,
                           ),
+                          child: const Icon(Icons.close, color: Colors.white),
+                        ),
+                      ),
+
+                      // Interactive configurations row
+                      GlassContainer(
+                        borderRadius: 30.0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        opacity: 0.1,
+                        child: Row(
+                          children: [
+                            // Flash
+                            IconButton(
+                              icon: Icon(
+                                visionState.isFlashOn
+                                    ? Icons.flash_on
+                                    : Icons.flash_off,
+                                color: visionState.isFlashOn
+                                    ? Colors.amber
+                                    : Colors.white,
+                              ),
+                              onPressed: () => ref
+                                  .read(visionEngineProvider.notifier)
+                                  .toggleFlash(),
+                            ),
+                            // Aspect ratio selector
+                            TextButton(
+                              child: Text(
+                                _aspectRatio,
+                                style: AppTypography.telemetry(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showAspectMenu = !_showAspectMenu),
+                            ),
+                            // Front/back lens flip
+                            IconButton(
+                              icon: Icon(
+                                visionState.isFrontCamera
+                                    ? Icons.camera_front
+                                    : Icons.camera_rear,
+                                color: Colors.white,
+                              ),
+                              onPressed: () => ref
+                                  .read(visionEngineProvider.notifier)
+                                  .flipCamera(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
-                // Animated shutter button for photos (tap) and videos (hold)
-                GestureDetector(
-                  onTap: _triggerPhotoCapture,
-                  onLongPressStart: (_) => ref
-                      .read(visionEngineProvider.notifier)
-                      .startVideoRecording(),
-                  onLongPressEnd: (_) => ref
-                      .read(visionEngineProvider.notifier)
-                      .stopVideoRecording(),
-                  child: ScaleTransition(
-                    scale: _shutterScale,
-                    child: _buildPremiumShutterButton(visionState),
-                  ),
-                ),
-
-                // Mock settings icon
-                GestureDetector(
-                  onTap: () => ref.read(hapticServiceProvider).light(),
-                  child: Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      shape: BoxShape.circle,
+                // Aspect ratio drawer
+                if (_showAspectMenu)
+                  Positioned(
+                    top: 105,
+                    right: 80,
+                    child: GlassContainer(
+                      borderRadius: 12.0,
+                      padding: const EdgeInsets.all(8),
+                      opacity: 0.25,
+                      child: Column(
+                        children: ['1:1', '4:3', '16:9', 'Full'].map((ratio) {
+                          return TextButton(
+                            child: Text(
+                              ratio,
+                              style: AppTypography.telemetry(
+                                color: _aspectRatio == ratio
+                                    ? AppColors.jarvisCyan
+                                    : Colors.white,
+                                fontSize: 10,
+                              ),
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _aspectRatio = ratio;
+                                _showAspectMenu = false;
+                              });
+                              ref.read(hapticServiceProvider).light();
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
-                    child: const Icon(Icons.tune, color: Colors.white),
+                  ),
+
+                // ─── 10. PRESET ZOOM BUTTONS ───
+                Positioned(
+                  bottom: 250,
+                  right: 20,
+                  child: Column(
+                    children: [4.0, 2.0, 1.0].map((zoomVal) {
+                      final active = visionState.zoomLevel == zoomVal;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: GestureDetector(
+                          onTap: () => ref
+                              .read(visionEngineProvider.notifier)
+                              .setZoom(zoomVal),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? AppColors.jarvisCyan.withValues(alpha: 0.8)
+                                  : Colors.black.withValues(alpha: 0.5),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: active ? AppColors.jarvisCyan : Colors.white30,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${zoomVal.toInt()}x',
+                              style: AppTypography.telemetry(
+                                color: Colors.white,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+
+                // ─── 11. PRESET VISION MODE SWITCHER (HORIZONTAL SCROLL) ───
+                Positioned(
+                  bottom: 145,
+                  left: 0,
+                  right: 0,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Row(
+                      children: VisionMode.values.map((mode) {
+                        final active = visionState.currentMode == mode;
+                        final modeColor = _getModeColor(mode);
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: GestureDetector(
+                            onTap: () => ref
+                                .read(visionEngineProvider.notifier)
+                                .changeMode(mode),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? modeColor.withValues(alpha: 0.25)
+                                    : Colors.black.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: active ? modeColor : Colors.white12,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Text(
+                                mode.name.toUpperCase(),
+                                style: AppTypography.telemetry(
+                                  color: active ? Colors.white : Colors.white54,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+
+                // ─── 12. BOTTOM BAR (SHUTTER, GALLERY PREVIEW) ───
+                Positioned(
+                  bottom: 40,
+                  left: 30,
+                  right: 30,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Gallery Thumbnail Preview
+                      GestureDetector(
+                        onTap: () => _showGallerySheet(context, visionState.gallery),
+                        child: Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.white, width: 1.5),
+                            borderRadius: BorderRadius.circular(12),
+                            color: Colors.grey.shade900,
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: visionState.gallery.isNotEmpty
+                              ? const Icon(Icons.photo_library, color: Colors.white)
+                              : const Icon(
+                                  Icons.photo_library_outlined,
+                                  color: Colors.white30,
+                                ),
+                        ),
+                      ),
+
+                      // Animated shutter button for photos (tap) and videos (hold)
+                      GestureDetector(
+                        onTap: _triggerPhotoCapture,
+                        onLongPressStart: (_) => ref
+                            .read(visionEngineProvider.notifier)
+                            .startVideoRecording(),
+                        onLongPressEnd: (_) => ref
+                            .read(visionEngineProvider.notifier)
+                            .stopVideoRecording(),
+                        child: ScaleTransition(
+                          scale: _shutterScale,
+                          child: _buildPremiumShutterButton(visionState),
+                        ),
+                      ),
+
+                      // Mock settings icon
+                      GestureDetector(
+                        onTap: () => ref.read(hapticServiceProvider).light(),
+                        child: Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.tune, color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
+            );
+          }
+
+          if (isWide) {
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 800,
+                  maxHeight: 600,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: ClipRect(
+                    child: LayoutBuilder(
+                      builder: (context, innerConstraints) {
+                        return buildContent(
+                          innerConstraints.maxWidth,
+                          innerConstraints.maxHeight,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return buildContent(constraints.maxWidth, constraints.maxHeight);
+        },
       ),
     );
   }
 
   // Bounding box overlay drawing
-  Widget _buildBoundingBoxWidget(DetectedObject obj) {
+  Widget _buildBoundingBoxWidget(
+    DetectedObject obj,
+    double viewportWidth,
+    double viewportHeight,
+  ) {
     return Positioned(
-      left: obj.boundingBox.left * MediaQuery.of(context).size.width,
-      top: obj.boundingBox.top * MediaQuery.of(context).size.height,
-      width: obj.boundingBox.width * MediaQuery.of(context).size.width,
-      height: obj.boundingBox.height * MediaQuery.of(context).size.height,
+      left: obj.boundingBox.left * viewportWidth,
+      top: obj.boundingBox.top * viewportHeight,
+      width: obj.boundingBox.width * viewportWidth,
+      height: obj.boundingBox.height * viewportHeight,
       child: Container(
         decoration: BoxDecoration(
           border: Border.all(
@@ -571,17 +617,18 @@ class _VisionScreenState extends ConsumerState<VisionScreen>
   }
 
   // Scanning laser corner frames or document anchors drawing
-  Widget _buildScanOverlay(ScanResult result) {
-    final width = MediaQuery.of(context).size.width;
-    final height = MediaQuery.of(context).size.height;
-
+  Widget _buildScanOverlay(
+    ScanResult result,
+    double viewportWidth,
+    double viewportHeight,
+  ) {
     if (result.type == ScanType.document && result.documentCorners != null) {
       // Draw quadrilateral edge overlay representing a scanned paper page
       return CustomPaint(
         painter: _DocumentEdgePainter(
           corners: result.documentCorners!,
-          width: width,
-          height: height,
+          width: viewportWidth,
+          height: viewportHeight,
         ),
       );
     } else {
@@ -833,33 +880,44 @@ class _CameraGridOverlay extends StatelessWidget {
 }
 
 class _ViewfinderCorners extends StatelessWidget {
-  const _ViewfinderCorners();
+  final double viewportWidth;
+  final double viewportHeight;
+
+  const _ViewfinderCorners({
+    required this.viewportWidth,
+    required this.viewportHeight,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // Proportional offsets based on viewport dimensions
+    final topOffset = viewportHeight * 0.15;
+    final bottomOffset = viewportHeight * 0.275;
+    final horizontalOffset = viewportWidth * 0.1;
+
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
           // Corner L-shapes
           Positioned(
-            top: 120,
-            left: 40,
+            top: topOffset,
+            left: horizontalOffset,
             child: _buildCorner(top: true, left: true),
           ),
           Positioned(
-            top: 120,
-            right: 40,
+            top: topOffset,
+            right: horizontalOffset,
             child: _buildCorner(top: true, left: false),
           ),
           Positioned(
-            bottom: 220,
-            left: 40,
+            bottom: bottomOffset,
+            left: horizontalOffset,
             child: _buildCorner(top: false, left: true),
           ),
           Positioned(
-            bottom: 220,
-            right: 40,
+            bottom: bottomOffset,
+            right: horizontalOffset,
             child: _buildCorner(top: false, left: false),
           ),
         ],
@@ -897,7 +955,8 @@ class _ViewfinderCorners extends StatelessWidget {
 }
 
 class _LaserScanBar extends StatefulWidget {
-  const _LaserScanBar();
+  final double viewportHeight;
+  const _LaserScanBar({required this.viewportHeight});
 
   @override
   State<_LaserScanBar> createState() => _LaserScanBarState();
@@ -933,7 +992,7 @@ class _LaserScanBarState extends State<_LaserScanBar>
       animation: _laserPosition,
       builder: (context, child) {
         return Positioned(
-          top: _laserPosition.value * MediaQuery.of(context).size.height,
+          top: _laserPosition.value * widget.viewportHeight,
           left: 50,
           right: 50,
           child: Container(
