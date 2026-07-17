@@ -61,6 +61,8 @@ abstract class AutomationRepository {
 abstract class DeviceRepository {
   Future<List<Map<String, dynamic>>> getConnectedDevices();
   Stream<int> watchBatteryLevel();
+  Stream<bool> watchIsCharging();
+  Future<Map<String, dynamic>> getHardwareInfo();
 }
 
 /// 11. USER REPOSITORY

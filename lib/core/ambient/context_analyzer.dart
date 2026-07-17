@@ -31,8 +31,8 @@ class ContextAnalyzer {
     final batteryLevel = contextEngineState.batteryLevel;
     final currentProjectId = contextEngineState.currentProjectId;
 
-    // Charging state (simulated based on battery level logic or custom mapping)
-    final isCharging = batteryLevel > 90 || (now.minute % 30 < 5);
+    // Charging state
+    final isCharging = contextEngineState.isCharging;
 
     // Network status
     final networkStatus = _ref.read(connectivityProvider).name;

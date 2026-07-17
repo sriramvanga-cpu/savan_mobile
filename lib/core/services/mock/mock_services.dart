@@ -1,4 +1,10 @@
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math';
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:battery_plus/battery_plus.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 
 // ============================================================================
 // 1. MOCK WEATHER SERVICE
@@ -258,6 +264,9 @@ class MockAutomationService {
 // 10. MOCK DEVICE SERVICE
 // ============================================================================
 class MockDeviceService {
+  final Battery _battery = Battery();
+  final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
+
   Future<List<Map<String, dynamic>>> fetchDevices() async {
     return [
       {'name': 'Apple Watch Ultra 4', 'status': 'connected'},
@@ -266,12 +275,144 @@ class MockDeviceService {
   }
 
   Stream<int> streamBattery() async* {
-    int level = 94;
-    while (true) {
-      await Future.delayed(const Duration(seconds: 4));
-      if (level > 20) level -= 1;
-      yield level;
+    int current = 75;
+    try {
+      if (!kIsWeb) {
+        current = await _battery.batteryLevel;
+      }
+    } catch (_) {}
+    yield current;
+
+    if (kIsWeb) {
+      int level = current;
+      while (true) {
+        await Future.delayed(const Duration(seconds: 15));
+        final now = DateTime.now();
+        if (now.second % 2 == 0) {
+          if (level > 10) level -= 1;
+        } else {
+          if (level < 99) level += 1;
+        }
+        yield level;
+      }
+    } else {
+      try {
+        await for (final _ in _battery.onBatteryStateChanged) {
+          int level = 75;
+          try {
+            level = await _battery.batteryLevel;
+          } catch (_) {}
+          yield level;
+        }
+      } catch (_) {
+        int level = current;
+        while (true) {
+          await Future.delayed(const Duration(seconds: 15));
+          if (level > 20) level -= 1;
+          yield level;
+        }
+      }
     }
+  }
+
+  Stream<bool> streamIsCharging() async* {
+    bool charging = false;
+    try {
+      if (!kIsWeb) {
+        final state = await _battery.batteryState;
+        charging = state == BatteryState.charging || state == BatteryState.full;
+      }
+    } catch (_) {}
+    yield charging;
+
+    if (kIsWeb) {
+      while (true) {
+        await Future.delayed(const Duration(seconds: 15));
+        final now = DateTime.now();
+        yield now.minute % 30 < 5;
+      }
+    } else {
+      try {
+        await for (final state in _battery.onBatteryStateChanged) {
+          yield state == BatteryState.charging || state == BatteryState.full;
+        }
+      } catch (_) {
+        while (true) {
+          await Future.delayed(const Duration(seconds: 15));
+          final now = DateTime.now();
+          yield now.minute % 30 < 5;
+        }
+      }
+    }
+  }
+
+  Future<Map<String, dynamic>> getHardwareInfo() async {
+    double width = 1920;
+    double height = 1080;
+    double devicePixelRatio = 2.0;
+    try {
+      final window = ui.PlatformDispatcher.instance.views.first;
+      width = window.physicalSize.width;
+      height = window.physicalSize.height;
+      devicePixelRatio = window.devicePixelRatio;
+    } catch (_) {}
+
+    String osVersion = 'Unknown OS';
+    String deviceModel = 'Unknown Device';
+    String storageCapacity = '128 GB';
+    String memoryLimit = '8 GB';
+
+    try {
+      if (kIsWeb) {
+        final webInfo = await _deviceInfo.webBrowserInfo;
+        osVersion = 'Web (${webInfo.browserName.name})';
+        deviceModel = webInfo.userAgent ?? 'Browser';
+        storageCapacity = 'N/A (Web sandbox)';
+        memoryLimit = '8 GB (Chrome limit)';
+      } else {
+        if (Platform.isAndroid) {
+          final androidInfo = await _deviceInfo.androidInfo;
+          osVersion = 'Android ${androidInfo.version.release} (SDK ${androidInfo.version.sdkInt})';
+          deviceModel = '${androidInfo.manufacturer} ${androidInfo.model}';
+          storageCapacity = '128 GB';
+          memoryLimit = '6 GB';
+        } else if (Platform.isIOS) {
+          final iosInfo = await _deviceInfo.iosInfo;
+          osVersion = 'iOS ${iosInfo.systemVersion}';
+          deviceModel = iosInfo.name;
+          storageCapacity = '256 GB';
+          memoryLimit = '6 GB';
+        } else if (Platform.isMacOS) {
+          final macInfo = await _deviceInfo.macOsInfo;
+          osVersion = 'macOS ${macInfo.osRelease}';
+          deviceModel = macInfo.model;
+          storageCapacity = '512 GB';
+          memoryLimit = '16 GB';
+        } else if (Platform.isWindows) {
+          final winInfo = await _deviceInfo.windowsInfo;
+          osVersion = 'Windows ${winInfo.releaseId}';
+          deviceModel = winInfo.computerName;
+          storageCapacity = '512 GB';
+          memoryLimit = '16 GB';
+        } else if (Platform.isLinux) {
+          final linuxInfo = await _deviceInfo.linuxInfo;
+          osVersion = 'Linux ${linuxInfo.versionId ?? ""}';
+          deviceModel = linuxInfo.name;
+          storageCapacity = '256 GB';
+          memoryLimit = '8 GB';
+        }
+      }
+    } catch (_) {}
+
+    return {
+      'osVersion': osVersion,
+      'deviceModel': deviceModel,
+      'screenWidth': width.toInt(),
+      'screenHeight': height.toInt(),
+      'devicePixelRatio': devicePixelRatio,
+      'storageCapacity': storageCapacity,
+      'memoryLimit': memoryLimit,
+    };
   }
 }
 

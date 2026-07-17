@@ -10,6 +10,7 @@ class SavaanContext {
   final String? currentProjectId;
   final ConnectivityStatus networkStatus;
   final int batteryLevel;
+  final bool isCharging;
   final DateTime timestamp;
   final Map<String, double> coordinates;
   final List<String> runningSessionIds;
@@ -21,6 +22,7 @@ class SavaanContext {
     this.currentProjectId,
     required this.networkStatus,
     required this.batteryLevel,
+    required this.isCharging,
     required this.timestamp,
     required this.coordinates,
     required this.runningSessionIds,
@@ -39,6 +41,7 @@ class ContextEngine extends StateNotifier<SavaanContext> {
           currentUser: 'Tony Stark',
           networkStatus: ConnectivityStatus.connected,
           batteryLevel: 100,
+          isCharging: false,
           timestamp: DateTime.now(),
           coordinates: {'lat': 34.0259, 'lng': -118.7798},
           runningSessionIds: [],
@@ -64,6 +67,11 @@ class ContextEngine extends StateNotifier<SavaanContext> {
       state = _updateWith(battery: level);
     });
 
+    // Observe device charging stream
+    _ref.read(deviceRepositoryProvider).watchIsCharging().listen((charging) {
+      state = _updateWith(charging: charging);
+    });
+
     // 4. Observe geographic coordinates streams
     _ref.read(locationRepositoryProvider).watchLocation().listen((loc) {
       final lat = (loc['latitude'] as num?)?.toDouble() ?? 34.0259;
@@ -77,6 +85,7 @@ class ContextEngine extends StateNotifier<SavaanContext> {
     String? project,
     ConnectivityStatus? network,
     int? battery,
+    bool? charging,
     List<String>? sessions,
     Map<String, double>? coords,
     String? calendarEvent,
@@ -87,6 +96,7 @@ class ContextEngine extends StateNotifier<SavaanContext> {
       currentProjectId: project ?? state.currentProjectId,
       networkStatus: network ?? state.networkStatus,
       batteryLevel: battery ?? state.batteryLevel,
+      isCharging: charging ?? state.isCharging,
       timestamp: DateTime.now(),
       coordinates: coords ?? state.coordinates,
       runningSessionIds: sessions ?? state.runningSessionIds,

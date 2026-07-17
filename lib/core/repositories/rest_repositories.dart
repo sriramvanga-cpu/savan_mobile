@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../services/network_service.dart';
+import '../services/mock/mock_services.dart';
 import 'repository_interfaces.dart';
 
 // ============================================================================
@@ -178,6 +179,8 @@ class RestAutomationRepository implements AutomationRepository {
 
 class RestDeviceRepository implements DeviceRepository {
   final NetworkService _network;
+  final MockDeviceService _localService = MockDeviceService();
+
   RestDeviceRepository(this._network);
 
   @override
@@ -187,22 +190,18 @@ class RestDeviceRepository implements DeviceRepository {
   }
 
   @override
-  Stream<int> watchBatteryLevel() async* {
-    while (true) {
-      final devices = await getConnectedDevices();
-      int? battery;
-      for (final device in devices) {
-        if (device.containsKey('battery')) {
-          battery = device['battery'] as int?;
-          break;
-        } else if (device.containsKey('batteryLevel')) {
-          battery = device['batteryLevel'] as int?;
-          break;
-        }
-      }
-      yield battery ?? 87;
-      await Future.delayed(const Duration(seconds: 5));
-    }
+  Stream<int> watchBatteryLevel() {
+    return _localService.streamBattery();
+  }
+
+  @override
+  Stream<bool> watchIsCharging() {
+    return _localService.streamIsCharging();
+  }
+
+  @override
+  Future<Map<String, dynamic>> getHardwareInfo() {
+    return _localService.getHardwareInfo();
   }
 }
 

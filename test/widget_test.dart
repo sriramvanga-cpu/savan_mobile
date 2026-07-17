@@ -18,6 +18,20 @@ class MockDeviceRepositoryForTest implements DeviceRepository {
 
   @override
   Stream<int> watchBatteryLevel() => Stream.value(84);
+
+  @override
+  Stream<bool> watchIsCharging() => Stream.value(false);
+
+  @override
+  Future<Map<String, dynamic>> getHardwareInfo() async => {
+        'osVersion': 'macOS 14.0',
+        'deviceModel': 'MacBook Pro',
+        'screenWidth': 2560,
+        'screenHeight': 1600,
+        'devicePixelRatio': 2.0,
+        'storageCapacity': '512 GB',
+        'memoryLimit': '16 GB',
+      };
 }
 
 class MockLocationRepositoryForTest implements LocationRepository {

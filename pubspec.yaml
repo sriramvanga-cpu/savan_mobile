@@ -42,6 +42,8 @@ dependencies:
   logger: ^2.4.0
   permission_handler: ^11.3.1
   connectivity_plus: ^6.0.3
+  battery_plus: ^7.1.1
+  device_info_plus: ^12.4.0
 
 dev_dependencies:
   flutter_test:

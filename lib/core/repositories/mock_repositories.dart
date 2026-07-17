@@ -207,6 +207,16 @@ class MockDeviceRepository implements DeviceRepository {
   Stream<int> watchBatteryLevel() {
     return _service.streamBattery();
   }
+
+  @override
+  Stream<bool> watchIsCharging() {
+    return _service.streamIsCharging();
+  }
+
+  @override
+  Future<Map<String, dynamic>> getHardwareInfo() {
+    return _service.getHardwareInfo();
+  }
 }
 
 /// 11. MOCK USER REPOSITORY
