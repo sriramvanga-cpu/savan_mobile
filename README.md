@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# savaan_mobile
-=======
 # Savaan Mobile
 
 A premium, production-ready Flutter application built with Clean Architecture, Feature-First organization, and state-of-the-art Flutter libraries. Designed to scale seamlessly to millions of users.
@@ -21,18 +18,16 @@ graph TD
         FeatureA[feature: dashboard]
         FeatureB[feature: settings...]
         
-        FeatureA --> Presentation[Presentation Layer: Widgets, Controllers/Providers]
-        FeatureA --> Domain[Domain Layer: Entities, Use Cases, Repository Interfaces]
-        FeatureA --> Data[Data Layer: Models, Data Sources, Repository Implementations]
-        
-        Data --> Domain
-        Presentation --> Domain
+        FeatureA --> Presentation[Presentation Layer: UI Screens, Widgets, Providers]
+        Presentation --> CoreRepositories
+        Presentation --> SharedModels
     end
 
     subgraph Core Module
         CoreConfig[config: EnvConfig]
         CoreRouter[routing: GoRouter]
         CoreTheme[theme: AppTheme]
+        CoreRepositories[repositories: Swappable REST & Mock Repositories]
         CoreServices[services: NetworkService, StorageService, LoggingService, AnalyticsService]
     end
 
@@ -58,20 +53,19 @@ graph TD
 
 ```text
 lib/
-├── core/                       # Core system components (Singletons, services, configuration)
+├── core/                       # Core system components (Singletons, repositories, services)
 │   ├── config/                 # Env Config loaders (.env integrations)
 │   ├── error/                  # Domain failures & Data exceptions
+│   ├── repositories/           # Centralized domain repository interfaces & swappable REST/mock providers
 │   ├── routing/                # GoRouter route declarations
 │   ├── services/               # API clients, local caching db initializers, telemetry/logging
 │   └── theme/                  # Color configurations, styling rules, typography tokens
 ├── shared/                     # Cross-cutting code shared by multiple features
-│   ├── models/                 # Reusable cross-feature models
+│   ├── models/                 # Reusable cross-feature domain entities & data models
 │   ├── providers/              # Global Riverpod state providers
 │   └── widgets/                # Reusable UI widgets (e.g. ResponsiveLayout helper)
 ├── features/                   # Feature-First modules
 │   └── dashboard/              # Dashboard Feature
-│       ├── data/               # Models (Freezed/Json), sources, repository implementations
-│       ├── domain/             # Entities, Use Cases, Repository interfaces
 │       └── presentation/       # UI screens, controllers/notifiers, custom widgets
 ├── l10n/                       # Localization arb template files
 └── main.dart                   # Application initialization & bootstrapping entrypoint
@@ -125,4 +119,4 @@ Run unit, widget, and integration tests:
 flutter test
 flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_test.dart
 ```
->>>>>>> 908d0d7 (initial commit)
+

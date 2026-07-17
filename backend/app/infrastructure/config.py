@@ -4,6 +4,7 @@ from pydantic import Field, computed_field
 
 class Settings(BaseSettings):
     APP_NAME: str = "Savaan Backend API"
+    APP_ENV: str = "development"
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = "savaan_super_secret_cryptographic_key_signing_jwt_tokens_change_in_production"
@@ -11,6 +12,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     RATE_LIMIT_PER_MINUTE: int = 60
+    ALLOWED_CORS_ORIGINS: str = ""
 
     # PostgreSQL DB Connection Parameters
     POSTGRES_SERVER: str = "db"

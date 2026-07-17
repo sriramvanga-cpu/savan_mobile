@@ -54,14 +54,21 @@ graph TD
 ```
 backend/
 ├── app/
+│   ├── agents/          # Multi-Agent Orchestrator & 14 domain agents
 │   ├── api/             # API Router endpoints (REST, WebSockets, streaming)
-│   ├── application/     # Application DTO validations
-│   ├── domain/          # Domain model entities
-│   └── infrastructure/  # DB connections, security, external services, workers
-│       ├── database/    # SQLAlchemy ORM schemas
-│       ├── security/    # JWT token encryption & RBAC validation rules
-│       ├── services/    # Vector DB (Qdrant) client integrations
-│       └── workers/     # RabbitMQ + Celery asynchronous tasks
+│   ├── application/     # Application DTO validations & schemas
+│   ├── future/          # Future interfaces, tenant isolation, and SDK hooks
+│   ├── infrastructure/  # DB connections, security, external services, workers
+│   │   ├── database/    # Centralized SQLAlchemy ORM schemas (models.py) & session
+│   │   ├── security/    # JWT token encryption & RBAC validation rules
+│   │   ├── services/    # Vector DB (Qdrant) client integrations
+│   │   └── workers/     # RabbitMQ + Celery asynchronous tasks
+│   ├── intelligence/    # Companion & ambient intelligence orchestrator
+│   ├── memory/          # Memory graph engine & RAG indexing helpers
+│   ├── plugins/         # Sandboxed 3rd-party developer integrations
+│   ├── security/        # Enterprise compliance (GDPR, key rotation)
+│   ├── static/          # Static legal policies (privacy.html, terms.html)
+│   └── sync/            # E2EE multi-device sync engine
 ├── alembic/             # Database migration configuration scripts
 ├── k8s/                 # Kubernetes deployment manifests
 ├── tests/               # Pytest integration tests
@@ -348,9 +355,9 @@ graph TD
 ```
 
 ### Modular Interfaces
-- **FuturePlatformConnector ([interfaces.py](file:///Users/pentyalasaatwik/Desktop/Saavan_mobile/backend/app/future/interfaces.py))**: Standardizes telemetry streaming and spatial overlays rendering logic for AR glasses, CarPlay, and smart home IoT devices.
-- **TenantContext ([multitenancy.py](file:///Users/pentyalasaatwik/Desktop/Saavan_mobile/backend/app/future/multitenancy.py))**: Implements ContextVar-based user routing, isolating database transactions and search tables across tenant organizations (Article 32 security controls).
-- **DeveloperSDK ([sdk.py](file:///Users/pentyalasaatwik/Desktop/Saavan_mobile/backend/app/future/sdk.py))**: Allows third-party developer integrations to subscribe to event types (`task.created`) and execute custom callbacks.
+- **FuturePlatformConnector ([interfaces.py](app/future/interfaces.py))**: Standardizes telemetry streaming and spatial overlays rendering logic for AR glasses, CarPlay, and smart home IoT devices.
+- **TenantContext ([multitenancy.py](app/future/multitenancy.py))**: Implements ContextVar-based user routing, isolating database transactions and search tables across tenant organizations (Article 32 security controls).
+- **DeveloperSDK ([sdk.py](app/future/sdk.py))**: Allows third-party developer integrations to subscribe to event types (`task.created`) and execute custom callbacks.
 
 
 

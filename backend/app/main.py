@@ -33,9 +33,25 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+def get_allowed_cors_origins() -> list[str]:
+    app_env = getattr(settings, "APP_ENV", "development").strip().lower()
+    raw_origins = getattr(settings, "ALLOWED_CORS_ORIGINS", "")
+    
+    origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()] if raw_origins else []
+    
+    if not origins:
+        if app_env == "production":
+            raise ValueError("In production mode (APP_ENV=production), ALLOWED_CORS_ORIGINS must be explicitly configured and cannot be empty or '*'.")
+        return ["http://localhost:3000", "http://localhost:8000", "http://127.0.0.1:3000", "http://127.0.0.1:8000"]
+    
+    if app_env == "production" and "*" in origins:
+        raise ValueError("In production mode (APP_ENV=production), ALLOWED_CORS_ORIGINS cannot contain '*'.")
+        
+    return origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Set target domain origins in production
+    allow_origins=get_allowed_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

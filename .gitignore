@@ -49,6 +49,11 @@ app.*.map.json
 .env.*
 !.env.example
 
+# Python virtual environment
+.venv/
+venv/
+ENV/
+
 # Local database/cache files
 *.db
 *.hive
