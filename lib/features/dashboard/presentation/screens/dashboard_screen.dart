@@ -217,7 +217,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
 
                       // Bottom padding for nav bar and floating bar
-                      const SizedBox(height: 140),
+                      SizedBox(height: 140 + MediaQuery.of(context).padding.bottom),
                     ]),
                   ),
                 ),
@@ -227,7 +227,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
           // ─── Floating Voice Bar ───
           Positioned(
-            bottom: 24,
+            bottom: 24 + MediaQuery.of(context).padding.bottom,
             left: 16,
             right: 16,
             child: Center(
