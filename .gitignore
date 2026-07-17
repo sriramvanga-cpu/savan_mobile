@@ -51,6 +51,7 @@ app.*.map.json
 
 # Python virtual environment
 .venv/
+.venv-automation/
 venv/
 ENV/
 
@@ -58,3 +59,6 @@ ENV/
 *.db
 *.hive
 *.lock
+
+# Feature automation logs
+.feature_logs/

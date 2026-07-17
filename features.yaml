@@ -1,0 +1,65 @@
+# =============================================================================
+# Savaan Mobile — Automated Feature Definitions
+# =============================================================================
+#
+# Each feature is an independent prompt sent to an Antigravity SDK agent.
+# The orchestrator (automate_features.py) processes them sequentially.
+#
+# Fields:
+#   id          - Short identifier (used for logs, git commits)
+#   name        - Human-readable feature name
+#   prompt      - Full prompt sent to the agent
+#   verify      - Shell command to validate after completion (overrides default)
+#   max_retries - How many fix-and-retry cycles (overrides default)
+#
+# Usage:
+#   python automate_features.py              # Run all features
+#   python automate_features.py --dry-run    # Preview without executing
+#   python automate_features.py --start-from notifications-screen
+# =============================================================================
+
+defaults:
+  verify: "cd /Users/sriramvanga/Documents/savan_mobile && flutter analyze"
+  max_retries: 2
+
+features:
+  # ── Example Feature ──────────────────────────────────────────────────────────
+  # Uncomment and customize, or add your own features below.
+  #
+  # - id: "profile-screen"
+  #   name: "User Profile Screen"
+  #   prompt: |
+  #     Create a new feature module at lib/features/profile/ following the existing
+  #     feature-first architecture (see lib/features/dashboard/ as reference).
+  #
+  #     Implement a ProfileScreen with:
+  #     - User avatar display (circular, with placeholder icon)
+  #     - Name, email, and phone text fields
+  #     - Edit mode toggle button
+  #     - Riverpod state management using riverpod_annotation
+  #     - Freezed model for ProfileState
+  #     - Add the route to core/routing/app_router.dart as /profile
+  #     - Add a profile icon to the bottom navigation in shared/widgets/root_scaffold.dart
+  #
+  #     Follow the project's existing Clean Architecture patterns exactly.
+  #     After implementing, run `flutter analyze` and fix ALL issues.
+  #     Then run `flutter test` and fix any test failures.
+  #
+  # - id: "notifications-screen"
+  #   name: "Notifications Screen"
+  #   prompt: |
+  #     Create lib/features/notifications/ following the feature-first pattern
+  #     (reference lib/features/dashboard/ for structure).
+  #
+  #     Implement a NotificationsScreen with:
+  #     - List of notification items (title, body, timestamp, read/unread status)
+  #     - Swipe to dismiss
+  #     - Mark all as read button
+  #     - Freezed model for Notification entity
+  #     - Riverpod state management
+  #     - Add route to app_router.dart as /notifications
+  #
+  #     After implementing, run `flutter analyze` and fix ALL issues.
+
+  # ── Add your features below ─────────────────────────────────────────────────
+  []
