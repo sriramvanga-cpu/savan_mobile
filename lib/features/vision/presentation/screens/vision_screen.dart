@@ -105,66 +105,96 @@ class _VisionScreenState extends ConsumerState<VisionScreen>
                 // ─── 1. SIMULATED CAMERA PREVIEW VIEWPORT ───
                 Builder(
                   builder: (viewportContext) {
-                    return GestureDetector(
-                      onTapUp: (details) {
-                        // Add point to annotation layer
-                        final box = viewportContext.findRenderObject() as RenderBox?;
-                        if (box != null) {
-                          final localOffset = box.globalToLocal(details.globalPosition);
-                          ref
-                              .read(visionEngineProvider.notifier)
-                              .addAnnotation(localOffset);
-                        }
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        color: Colors.grey.shade900,
-                        child: ClipRect(
-                          child: Stack(
-                            children: [
-                              // Moving visual noise simulation representing camera live preview
-                              _CameraFeedSimulation(
-                                isFront: visionState.isFrontCamera,
-                                zoom: visionState.zoomLevel,
-                                modeColor: _getModeColor(visionState.currentMode),
-                              ),
+                    Widget buildCameraFeed(double viewportW, double viewportH) {
+                      return Builder(
+                        builder: (innerViewportContext) {
+                          return GestureDetector(
+                            onTapUp: (details) {
+                              // Add point to annotation layer
+                              final box = innerViewportContext.findRenderObject() as RenderBox?;
+                              if (box != null) {
+                                final localOffset = box.globalToLocal(details.globalPosition);
+                                ref
+                                    .read(visionEngineProvider.notifier)
+                                    .addAnnotation(localOffset);
+                              }
+                            },
+                            child: Container(
+                              width: viewportW,
+                              height: viewportH,
+                              color: Colors.grey.shade900,
+                              child: ClipRect(
+                                child: Stack(
+                                  children: [
+                                    // Moving visual noise simulation representing camera live preview
+                                    _CameraFeedSimulation(
+                                      isFront: visionState.isFrontCamera,
+                                      zoom: visionState.zoomLevel,
+                                      modeColor: _getModeColor(visionState.currentMode),
+                                    ),
 
-                              // Grid lines (3x3 guidelines overlay)
-                              const _CameraGridOverlay(),
+                                    // Grid lines (3x3 guidelines overlay)
+                                    const _CameraGridOverlay(),
 
-                              // Viewfinder corner focus frames
-                              _ViewfinderCorners(
-                                viewportWidth: w,
-                                viewportHeight: h,
-                              ),
+                                    // Viewfinder corner focus frames
+                                    _ViewfinderCorners(
+                                      viewportWidth: viewportW,
+                                      viewportHeight: viewportH,
+                                    ),
 
-                              // ─── 2. OBJECT DETECTION BOUNDING BOXES OVERLAY ───
-                              if (visionState.detectedObjects.isNotEmpty)
-                                ...visionState.detectedObjects.map(
-                                  (obj) => _buildBoundingBoxWidget(obj, w, h),
+                                    // ─── 2. OBJECT DETECTION BOUNDING BOXES OVERLAY ───
+                                    if (visionState.detectedObjects.isNotEmpty)
+                                      ...visionState.detectedObjects.map(
+                                        (obj) => _buildBoundingBoxWidget(obj, viewportW, viewportH),
+                                      ),
+
+                                    // ─── 3. SCANNING LASER AND DOCUMENT GUIDES ───
+                                    if (visionState.currentMode == VisionMode.scan &&
+                                        visionState.latestScanResult != null)
+                                      _buildScanOverlay(visionState.latestScanResult!, viewportW, viewportH),
+
+                                    // Laser scan bar in Scan mode
+                                    if (visionState.currentMode == VisionMode.scan)
+                                      _LaserScanBar(viewportHeight: viewportH),
+
+                                    // ─── 4. ANNOTATION LAYER INDICATORS ───
+                                    if (visionState.annotations.isNotEmpty)
+                                      ...visionState.annotations.map(
+                                        (point) => _buildAnnotationPoint(point),
+                                      ),
+                                  ],
                                 ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    }
 
-                              // ─── 3. SCANNING LASER AND DOCUMENT GUIDES ───
-                              if (visionState.currentMode == VisionMode.scan &&
-                                  visionState.latestScanResult != null)
-                                _buildScanOverlay(visionState.latestScanResult!, w, h),
-
-                              // Laser scan bar in Scan mode
-                              if (visionState.currentMode == VisionMode.scan)
-                                _LaserScanBar(viewportHeight: h),
-
-                              // ─── 4. ANNOTATION LAYER INDICATORS ───
-                              if (visionState.annotations.isNotEmpty)
-                                ...visionState.annotations.map(
-                                  (point) => _buildAnnotationPoint(point),
-                                ),
-                            ],
+                    if (isWide) {
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 800,
+                            maxHeight: 600,
+                          ),
+                          child: AspectRatio(
+                            aspectRatio: 4 / 3,
+                            child: LayoutBuilder(
+                              builder: (context, viewportConstraints) {
+                                return buildCameraFeed(
+                                  viewportConstraints.maxWidth,
+                                  viewportConstraints.maxHeight,
+                                );
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  }
+                      );
+                    } else {
+                      return buildCameraFeed(w, h);
+                    }
+                  },
                 ),
 
                 // ─── 5. SHUTTER FLASH SCREEN OVERLAY ───
@@ -543,30 +573,6 @@ class _VisionScreenState extends ConsumerState<VisionScreen>
                   ),
                 ),
               ],
-            );
-          }
-
-          if (isWide) {
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 800,
-                  maxHeight: 600,
-                ),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: ClipRect(
-                    child: LayoutBuilder(
-                      builder: (context, innerConstraints) {
-                        return buildContent(
-                          innerConstraints.maxWidth,
-                          innerConstraints.maxHeight,
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
             );
           }
 
