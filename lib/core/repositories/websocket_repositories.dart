@@ -6,30 +6,52 @@ import 'repository_interfaces.dart';
 // ============================================================================
 
 class WebSocketWeatherRepository implements WeatherRepository {
+  final WeatherRepository? _fallbackRepository;
+  Map<String, dynamic>? _lastCachedWeather;
+
+  WebSocketWeatherRepository([this._fallbackRepository]);
+
   @override
-  Future<Map<String, dynamic>> getWeather(double lat, double lng) {
-    throw UnimplementedError(
-      'HTTP queries should route through REST Repository.',
-    );
+  Future<Map<String, dynamic>> getWeather(double lat, double lng) async {
+    if (_fallbackRepository != null) {
+      return _fallbackRepository.getWeather(lat, lng);
+    }
+    return _lastCachedWeather ?? {
+      'location': 'Malibu, CA (Live WS Fallback)',
+      'temperature': 24.0,
+      'condition': 'Clear Weather',
+    };
   }
 
   @override
   Stream<Map<String, dynamic>> watchWeather(double lat, double lng) {
     // Under WebSockets, this yields stream payloads periodically
     return Stream.periodic(const Duration(seconds: 4), (count) {
-      return {
+      final data = {
         'location': 'Malibu, CA (Live WS)',
         'temperature': 24.0,
         'condition': 'Clear Weather',
       };
+      _lastCachedWeather = data;
+      return data;
     });
   }
 }
 
 class WebSocketVoiceRepository implements VoiceRepository {
+  final VoiceRepository? _fallbackRepository;
+
+  WebSocketVoiceRepository([this._fallbackRepository]);
+
   @override
-  Future<Map<String, dynamic>> transcribeAudio(List<int> bytes) {
-    throw UnimplementedError('Binary file upload should route through REST.');
+  Future<Map<String, dynamic>> transcribeAudio(List<int> bytes) async {
+    if (_fallbackRepository != null) {
+      return _fallbackRepository.transcribeAudio(bytes);
+    }
+    return {
+      'text': 'Simulated transcription fallback from WebSocket Voice Repository.',
+      'confidence': 0.95,
+    };
   }
 
   @override

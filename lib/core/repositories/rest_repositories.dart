@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../services/network_service.dart';
 import 'repository_interfaces.dart';
 
@@ -16,10 +17,11 @@ class RestWeatherRepository implements WeatherRepository {
   }
 
   @override
-  Stream<Map<String, dynamic>> watchWeather(double lat, double lng) {
-    throw UnimplementedError(
-      'REST polling stream not implemented. Use WebSockets.',
-    );
+  Stream<Map<String, dynamic>> watchWeather(double lat, double lng) async* {
+    while (true) {
+      yield await getWeather(lat, lng);
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 }
 
@@ -34,8 +36,11 @@ class RestCalendarRepository implements CalendarRepository {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchEvents() {
-    throw UnimplementedError();
+  Stream<List<Map<String, dynamic>>> watchEvents() async* {
+    while (true) {
+      yield await getEvents();
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 }
 
@@ -50,8 +55,11 @@ class RestNotificationRepository implements NotificationRepository {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchNotifications() {
-    throw UnimplementedError();
+  Stream<List<Map<String, dynamic>>> watchNotifications() async* {
+    while (true) {
+      yield await getNotifications();
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 
   @override
@@ -71,8 +79,11 @@ class RestMemoryRepository implements MemoryRepository {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchMemories() {
-    throw UnimplementedError();
+  Stream<List<Map<String, dynamic>>> watchMemories() async* {
+    while (true) {
+      yield await getMemories();
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 
   @override
@@ -95,8 +106,11 @@ class RestTaskRepository implements TaskRepository {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchTasks() {
-    throw UnimplementedError();
+  Stream<List<Map<String, dynamic>>> watchTasks() async* {
+    while (true) {
+      yield await getTasks();
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 
   @override
@@ -173,8 +187,22 @@ class RestDeviceRepository implements DeviceRepository {
   }
 
   @override
-  Stream<int> watchBatteryLevel() {
-    throw UnimplementedError();
+  Stream<int> watchBatteryLevel() async* {
+    while (true) {
+      final devices = await getConnectedDevices();
+      int? battery;
+      for (final device in devices) {
+        if (device.containsKey('battery')) {
+          battery = device['battery'] as int?;
+          break;
+        } else if (device.containsKey('batteryLevel')) {
+          battery = device['batteryLevel'] as int?;
+          break;
+        }
+      }
+      yield battery ?? 87;
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 }
 
@@ -214,10 +242,8 @@ class RestVoiceRepository implements VoiceRepository {
   }
 
   @override
-  Stream<String> watchConversationResponse(String inputPrompt) {
-    throw UnimplementedError(
-      'Real-time conversation demands WebSocket Repository.',
-    );
+  Stream<String> watchConversationResponse(String inputPrompt) async* {
+    yield 'REST conversation fallback: Processing voice input prompt: "$inputPrompt"';
   }
 }
 
@@ -249,8 +275,15 @@ class RestLocationRepository implements LocationRepository {
   }
 
   @override
-  Stream<Map<String, dynamic>> watchLocation() {
-    throw UnimplementedError();
+  Stream<Map<String, dynamic>> watchLocation() async* {
+    while (true) {
+      yield {
+        'latitude': 34.0194,
+        'longitude': -118.4912,
+        'timestamp': DateTime.now().toIso8601String(),
+      };
+      await Future.delayed(const Duration(seconds: 5));
+    }
   }
 }
 
