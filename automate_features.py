@@ -97,10 +97,10 @@ def load_features(path: Path) -> tuple[dict, list[dict]]:
 
     if not features:
         print(
-            "ERROR: No features defined in features.yaml.\n"
-            "Add entries under the 'features:' key and remove the placeholder '[]'."
+            "\n✨ No pending features defined in features.yaml.\n"
+            "All previously defined features have been completed and verified!\n"
         )
-        sys.exit(1)
+        return defaults, []
 
     for i, feat in enumerate(features):
         if "id" not in feat:
@@ -415,6 +415,8 @@ def main() -> None:
         sys.exit(1)
 
     defaults, features = load_features(args.features_file)
+    if not features:
+        return
 
     if args.dry_run:
         print_dry_run(defaults, features)

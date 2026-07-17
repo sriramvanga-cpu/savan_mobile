@@ -47,7 +47,9 @@ class _VisionScreenState extends ConsumerState<VisionScreen>
   @override
   void dispose() {
     // Terminate camera feed on exit
-    ref.read(visionEngineProvider.notifier).stopVisionFeed();
+    try {
+      ref.read(visionEngineProvider.notifier).stopVisionFeed();
+    } catch (_) {}
     _shutterCtrl.dispose();
     super.dispose();
   }

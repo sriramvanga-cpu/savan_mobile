@@ -22,67 +22,13 @@ defaults:
   verify: "cd /Users/sriramvanga/Documents/savan_mobile && /opt/homebrew/share/flutter/bin/flutter analyze"
   max_retries: 2
 
-features:
-  # ── Example Feature ──────────────────────────────────────────────────────────
-  # Uncomment and customize, or add your own features below.
-  #
-  # - id: "profile-screen"
-  #   name: "User Profile Screen"
-  #   prompt: |
-  #     Create a new feature module at lib/features/profile/ following the existing
-  #     feature-first architecture (see lib/features/dashboard/ as reference).
-  #
-  #     Implement a ProfileScreen with:
-  #     - User avatar display (circular, with placeholder icon)
-  #     - Name, email, and phone text fields
-  #     - Edit mode toggle button
-  #     - Riverpod state management using riverpod_annotation
-  #     - Freezed model for ProfileState
-  #     - Add the route to core/routing/app_router.dart as /profile
-  #     - Add a profile icon to the bottom navigation in shared/widgets/root_scaffold.dart
-  #
-  #     Follow the project's existing Clean Architecture patterns exactly.
-  #     After implementing, run `flutter analyze` and fix ALL issues.
-  #     Then run `flutter test` and fix any test failures.
-  #
-  # - id: "notifications-screen"
-  #   name: "Notifications Screen"
-  #   prompt: |
-  #     Create lib/features/notifications/ following the feature-first pattern
-  #     (reference lib/features/dashboard/ for structure).
-  #
-  #     Implement a NotificationsScreen with:
-  #     - List of notification items (title, body, timestamp, read/unread status)
-  #     - Swipe to dismiss
-  #     - Mark all as read button
-  #     - Freezed model for Notification entity
-  #     - Riverpod state management
-  #     - Add route to app_router.dart as /notifications
-  #
-  #     After implementing, run `flutter analyze` and fix ALL issues.
-
-  # ── New Feature Implementations ─────────────────────────────────────────────
-
-  - id: "proper-auth-screens"
-    name: "Proper Login and Sign Up Page"
-    prompt: |
-      Create/modify authentication screens and service layers to implement a proper, beautiful, and fully functional registration (Sign Up) and login flow.
-      Requirements:
-      - Add a "Sign Up" option/tab/mode to `LoginScreen` in `lib/features/auth/presentation/screens/login_screen.dart` (or create a new `SignUpScreen`).
-      - The Sign Up screen/mode should collect: Name, Email, Password, and Phone Number.
-      - Implement form validations (valid email, password length >= 6, phone formatting, name required).
-      - Update `AuthNotifier` in `lib/core/auth/auth_service.dart` to support a `signUpWithEmail(String name, String email, String password, String phone)` method that saves registration credentials to secure storage/mock database and logs the user in automatically on success.
-      - Transition smoothly between Login and Sign Up states with custom micro-animations (e.g., sliding or scaling transitions) to ensure a premium UI experience.
-      - Ensure the route and layouts are fully tested/verified via `/opt/homebrew/share/flutter/bin/flutter analyze`.
-
-  - id: "system-telemetry-collector"
-    name: "Proper Battery and System Info Data Collection"
-    prompt: |
-      Implement real, hardware-grounded device telemetry collection for battery status and system specifications.
-      Requirements:
-      - Replace the purely mock-based `MockDeviceService.streamBattery()` with a package like `battery_plus` (or handle native platform channel calls if plugins are configured, fallback to simulated stream with dynamic inputs on Web where needed) to read the actual device battery level and charging state.
-      - Integrate a package like `device_info_plus` (or platform channel calls, with fallbacks) to collect real hardware parameters (OS version, device model, screen resolution, storage capacity, memory limits).
-      - Wire this hardware telemetry into the `ContextAnalyzer` and `InsightEngine` so that dashboard warnings (such as Low Battery cards) reflect real device conditions when running on supported devices.
-      - Provide a clean, premium system diagnostics panel under `lib/features/settings/presentation/screens/settings_screen.dart` displaying this real hardware data dynamically.
-      - Ensure compatibility with Web/Chrome running (where battery/device plugins might have limited access) by fallback handling.
-      - After implementing, verify with `/opt/homebrew/share/flutter/bin/flutter analyze`.
+# All previously defined features have been completed and verified:
+#  1. settings-overflow-fix
+#  2. dashboard-safe-area
+#  3. vision-desktop-aspect-ratio
+#  4. repository-bridge-fallback
+#  5. proper-auth-screens
+#  6. system-telemetry-collector
+#
+# Add new features to the list below:
+features: []

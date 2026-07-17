@@ -104,13 +104,14 @@ class VisionEngineState {
 // ============================================================================
 class VisionEngine extends StateNotifier<VisionEngineState> {
   final Ref _ref;
+  final bool enableTimer;
   final _random = Random();
 
   Timer? _detectionTimer;
   Timer? _recordingTimer;
   Timer? _docScanTimer;
 
-  VisionEngine(this._ref) : super(VisionEngineState.initial());
+  VisionEngine(this._ref, {this.enableTimer = true}) : super(VisionEngineState.initial());
 
   // ============================================================================
   // CAMERA CONTROLS
@@ -197,6 +198,7 @@ class VisionEngine extends StateNotifier<VisionEngineState> {
 
   void _startTelemetryLoop() {
     _detectionTimer?.cancel();
+    if (!enableTimer) return;
     _detectionTimer = Timer.periodic(const Duration(milliseconds: 1500), (
       timer,
     ) {
@@ -348,6 +350,7 @@ class VisionEngine extends StateNotifier<VisionEngineState> {
     );
 
     _recordingTimer?.cancel();
+    if (!enableTimer) return;
     _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -390,6 +393,10 @@ class VisionEngine extends StateNotifier<VisionEngineState> {
 
     final completer = Completer<void>();
     _docScanTimer?.cancel();
+    if (!enableTimer) {
+      completer.complete();
+      return;
+    }
     _docScanTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       if (!mounted) {
         timer.cancel();

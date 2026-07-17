@@ -119,11 +119,15 @@ class GlowingActionButton extends ConsumerWidget {
                   Icon(icon, color: Colors.white, size: 18),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  text.toUpperCase(),
-                  style: AppTypography.telemetry(
-                    color: Colors.white,
-                    fontSize: 13,
+                Flexible(
+                  child: Text(
+                    text.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.telemetry(
+                      color: Colors.white,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -171,11 +175,15 @@ class GlassButton extends ConsumerWidget {
               Icon(icon, color: colors.onSurface, size: 18),
               const SizedBox(width: 8),
             ],
-            Text(
-              text,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
